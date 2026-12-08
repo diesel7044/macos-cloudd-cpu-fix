@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.cloudd-recordcache-index</string>
+	<key>Comment</key>
+	<string>Workaround for an Apple bug: cloudd recreates its RecordCache table at every start without an index on the FOREIGN KEY column containerID, so SQLite full-scans the table and cloudd sits at 100% CPU. This adds the missing index when it is absent. Remove once Apple fixes it.</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>db="$HOME/Library/Caches/CloudKit/cloudd_db/db"; [ -f "$db" ] || exit 0; t=$(/usr/bin/sqlite3 -readonly "file:$db?mode=ro" "select dbTableName from TOC where logicalTableName='RecordCache' limit 1"); case "$t" in ''|*[!0-9]*) exit 0;; esac; [ "$(/usr/bin/sqlite3 -readonly "file:$db?mode=ro" "select count(*) from sqlite_master where type='index' and name='$t.index_containerID_recordID'")" = 1 ] &amp;&amp; exit 0; /usr/bin/sqlite3 -cmd ".timeout 15000" "$db" "CREATE INDEX IF NOT EXISTS '$t.index_containerID_recordID' ON '$t' (containerID, recordID);"</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>120</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>Nice</key>
+	<integer>10</integer>
+</dict>
+</plist>
